@@ -104,15 +104,17 @@ public class ModuleConfiguration {
     }
 
     @Bean(name = "indexingExecutor")
-    Executor indexingExecutor(
+    ThreadPoolTaskExecutor indexingExecutor(
             @Value("${app.indexing.core-pool-size:2}") int corePoolSize,
-            @Value("${app.indexing.max-pool-size:4}") int maxPoolSize,
-            @Value("${app.indexing.queue-capacity:100}") int queueCapacity) {
+            @Value("${app.indexing.max-pool-size:4}") int maxPoolSize) {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(corePoolSize);
         executor.setMaxPoolSize(maxPoolSize);
-        executor.setQueueCapacity(queueCapacity);
+        // 任务租约只分配给能立即开工的线程，避免卡在本机队列里过期。
+        executor.setQueueCapacity(0);
         executor.setThreadNamePrefix("indexing-");
+        executor.setWaitForTasksToCompleteOnShutdown(true);
+        executor.setAwaitTerminationSeconds(30);
         executor.initialize();
         return executor;
     }

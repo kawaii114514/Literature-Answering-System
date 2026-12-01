@@ -38,6 +38,7 @@ public final class GroundedAnswerService {
             trace.trace().rerankDuration(execution.rerankDurationMs());
             trace.trace().counts(execution.candidateCount(), citations.size());
             if (citations.isEmpty()) {
+                // 没有检索到证据时直接拒答，不让生成模型用参数记忆补出文献结论。
                 traces.finish(trace, "REFUSED");
                 return new GroundedAnswer(
                         Flux.empty(), citations, true, "NO_SUPPORTING_EVIDENCE", metrics);

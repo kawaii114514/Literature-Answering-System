@@ -21,6 +21,7 @@ public class IndexingTaskProcessor {
     private final EvidenceIndexer indexer;
     private final KeywordEvidenceIndexer keywordIndexer;
     private final MeterRegistry meters;
+    private final DocumentListCache documentLists;
 
     public IndexingTaskProcessor(
             IndexingTaskRepository tasks,
@@ -31,7 +32,8 @@ public class IndexingTaskProcessor {
             PageAwareTextChunker chunker,
             EvidenceIndexer indexer,
             KeywordEvidenceIndexer keywordIndexer,
-            MeterRegistry meters) {
+            MeterRegistry meters,
+            DocumentListCache documentLists) {
         this.tasks = tasks;
         this.documents = documents;
         this.passages = passages;
@@ -41,10 +43,11 @@ public class IndexingTaskProcessor {
         this.indexer = indexer;
         this.keywordIndexer = keywordIndexer;
         this.meters = meters;
+        this.documentLists = documentLists;
     }
 
     @Transactional
-    public void process(String taskId) {
+    public void process(String taskId, String claimToken) {
         IndexingTask task = tasks.findById(taskId)
                 .orElseThrow(() -> new IndexingTaskNotFoundException(taskId));
         LiteratureDocument document = documents.findById(task.documentId())
@@ -55,8 +58,8 @@ public class IndexingTaskProcessor {
         long vectorMs = 0;
         long keywordMs = 0;
         int passageCount = 0;
+        task.requireClaim(claimToken);
         try {
-            task.start();
             document.markProcessing();
             Path path = storage.resolve(document.storedPath());
             long stage = System.nanoTime();
@@ -80,6 +83,7 @@ public class IndexingTaskProcessor {
             passages.deleteByDocumentId(document.id());
             passages.flush();
             passages.saveAll(storedPassages);
+            // Qdrant、Lucene 不参与 MySQL 事务，后续阶段失败时清理外部索引，重试从空索引开始。
             stage = System.nanoTime();
             indexer.replaceDocument(document.spaceId(), document.id(), storedPassages);
             vectorMs = elapsedMillis(stage);
@@ -90,7 +94,7 @@ public class IndexingTaskProcessor {
             recordStageTimer("literature.indexing.keyword.duration", keywordMs);
             document.markReady(parsed.pageCount());
             task.metrics(parseMs, chunkMs, vectorMs, keywordMs, elapsedMillis(totalStart), passageCount);
-            task.complete();
+            task.complete(claimToken);
             recordTimer("COMPLETED", totalStart);
         } catch (Exception exception) {
             String reason = rootMessage(exception);
@@ -100,9 +104,10 @@ public class IndexingTaskProcessor {
             }
             document.markFailed(reason);
             task.metrics(parseMs, chunkMs, vectorMs, keywordMs, elapsedMillis(totalStart), passageCount);
-            task.fail(reason);
+            task.fail(claimToken, reason);
             recordTimer("FAILED", totalStart);
         }
+        documentLists.evict(document.spaceId());
     }
 
     private Exception cleanupIndexes(String spaceId, String documentId) {

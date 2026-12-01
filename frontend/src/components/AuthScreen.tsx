@@ -44,9 +44,9 @@ export function AuthScreen({ onAuthenticated }: AuthScreenProps) {
   return (
     <main className="auth-layout">
       <section className="auth-story" aria-labelledby="auth-heading">
-        <a className="brand brand-light" href="#" aria-label="LitEvidence 首页">
+        <a className="brand brand-light" href="#" aria-label="科研文献知识库首页">
           <span className="brand-mark brand-owl"><PixelSprite sprite={brandOwl} scale={2} /></span>
-          <span>LitEvidence<small>循证 · 文献研究室</small></span>
+          <span>科研文献知识库<small>RAG · 文献研究室</small></span>
         </a>
 
         <div className="auth-copy">

@@ -24,12 +24,15 @@ import org.apache.lucene.search.IndexSearcher;
 import org.apache.lucene.search.Query;
 import org.apache.lucene.store.Directory;
 import org.apache.lucene.store.FSDirectory;
+import org.apache.lucene.store.LockObtainFailedException;
 import org.springframework.stereotype.Component;
 
 @Component
 public final class LuceneEvidenceAdapter implements KeywordEvidenceIndexer, KeywordEvidenceRetriever {
 
     private static final double MIN_QUERY_TERM_COVERAGE = 0.50;
+    private static final int WRITER_LOCK_ATTEMPTS = 20;
+    private static final long WRITER_LOCK_RETRY_DELAY_MILLIS = 100;
 
     private final Directory directory;
     private final StandardAnalyzer analyzer = new StandardAnalyzer(EnglishAnalyzer.ENGLISH_STOP_WORDS_SET);
@@ -125,7 +128,24 @@ public final class LuceneEvidenceAdapter implements KeywordEvidenceIndexer, Keyw
     }
 
     private IndexWriter writer() throws IOException {
-        return new IndexWriter(directory, new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE_OR_APPEND));
+        for (int attempt = 1; attempt <= WRITER_LOCK_ATTEMPTS; attempt++) {
+            try {
+                return new IndexWriter(directory,
+                        new IndexWriterConfig(analyzer).setOpenMode(IndexWriterConfig.OpenMode.CREATE_OR_APPEND));
+            } catch (LockObtainFailedException exception) {
+                if (attempt == WRITER_LOCK_ATTEMPTS) {
+                    throw exception;
+                }
+                try {
+                    // 多实例共享单机卷时，Lucene 文件锁会串行化写入，短暂等待可避免并发索引直接失败。
+                    Thread.sleep(WRITER_LOCK_RETRY_DELAY_MILLIS);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IOException("Interrupted while waiting for the Lucene writer lock", interrupted);
+                }
+            }
+        }
+        throw new IllegalStateException("Unable to acquire Lucene writer lock");
     }
 
 }

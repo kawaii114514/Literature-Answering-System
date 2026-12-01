@@ -1,4 +1,4 @@
-# 科研文献证据检索与问答系统：项目上下文
+# 科研文献知识库RAG系统：项目上下文
 
 ## 1. 项目定位
 
@@ -51,7 +51,7 @@ Agent、多工具规划和 MCP 不是本项目主线，避免与 AI 任务智能
 
 - Java、Spring Boot。
 - MySQL：用户、知识空间、文献、解析任务、会话和反馈。
-- Redis：按真实需求用于任务状态、热点数据或限流。
+- Redis：共享文献列表与会话缓存；授权关系仍以 MySQL 为准。
 - 向量存储：Qdrant 1.18.1，通过 Spring AI VectorStore seam 接入。
 - 关键词检索：Lucene BM25；通过 `KeywordEvidenceRetriever` 接口隔离实现。
 - PDF 解析工具：Apache PDFBox 3.0.7，逐页解析并把 1-based 页码写入证据元数据；OCR 延后。

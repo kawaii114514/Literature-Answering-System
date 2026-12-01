@@ -40,6 +40,16 @@ public class IndexingTask {
     @Column(name = "completed_at")
     private Instant completedAt;
 
+    @Column(name = "claimed_by", length = 100)
+    private String claimedBy;
+
+    // 令牌随每次认领变化，过期后继续运行的旧节点不能提交任务结果。
+    @Column(name = "claim_token", length = 36)
+    private String claimToken;
+
+    @Column(name = "lease_until")
+    private Instant leaseUntil;
+
     @Column(name = "parse_duration_ms") private Long parseDurationMs;
     @Column(name = "chunk_duration_ms") private Long chunkDurationMs;
     @Column(name = "vector_index_duration_ms") private Long vectorIndexDurationMs;
@@ -60,24 +70,26 @@ public class IndexingTask {
         this.createdAt = Instant.now();
     }
 
-    public void start() {
-        status = TaskStatus.RUNNING;
-        attemptCount++;
-        failureReason = null;
-        startedAt = Instant.now();
-        completedAt = null;
+    public void requireClaim(String expectedToken) {
+        if (status != TaskStatus.RUNNING || claimToken == null || !claimToken.equals(expectedToken)) {
+            throw new IllegalStateException("Indexing task is no longer owned by this worker");
+        }
     }
 
-    public void complete() {
+    public void complete(String expectedToken) {
+        requireClaim(expectedToken);
         status = TaskStatus.COMPLETED;
         completedAt = Instant.now();
+        clearClaim();
     }
 
-    public void fail(String reason) {
+    public void fail(String expectedToken, String reason) {
+        requireClaim(expectedToken);
         status = TaskStatus.FAILED;
         failureReason = reason == null ? "Unknown indexing failure"
                 : reason.substring(0, Math.min(reason.length(), 2000));
         completedAt = Instant.now();
+        clearClaim();
     }
 
     public void metrics(long parse, long chunk, long vector, long keyword, long total, int passages) {
@@ -97,6 +109,13 @@ public class IndexingTask {
         failureReason = null;
         startedAt = null;
         completedAt = null;
+        clearClaim();
+    }
+
+    private void clearClaim() {
+        claimedBy = null;
+        claimToken = null;
+        leaseUntil = null;
     }
 
     public String id() { return id; }
@@ -107,6 +126,9 @@ public class IndexingTask {
     public Instant createdAt() { return createdAt; }
     public Instant startedAt() { return startedAt; }
     public Instant completedAt() { return completedAt; }
+    public String claimedBy() { return claimedBy; }
+    public String claimToken() { return claimToken; }
+    public Instant leaseUntil() { return leaseUntil; }
     public Long parseDurationMs() { return parseDurationMs; }
     public Long chunkDurationMs() { return chunkDurationMs; }
     public Long vectorIndexDurationMs() { return vectorIndexDurationMs; }

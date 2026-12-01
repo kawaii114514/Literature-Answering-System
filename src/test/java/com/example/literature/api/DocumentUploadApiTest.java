@@ -1,11 +1,14 @@
 package com.example.literature.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.io.ByteArrayOutputStream;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest(properties = "spring.task.execution.pool.core-size=1")
 @AutoConfigureMockMvc
@@ -25,6 +29,9 @@ class DocumentUploadApiTest {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    ObjectMapper json;
 
     @Test
     void acceptsPdfAndReturnsDurableDocumentAndTaskIdentifiers() throws Exception {
@@ -37,6 +44,24 @@ class DocumentUploadApiTest {
                 .andExpect(jsonPath("$.taskId").isNotEmpty())
                 .andExpect(jsonPath("$.documentStatus").value("PENDING"))
                 .andExpect(jsonPath("$.taskStatus").value("PENDING"));
+    }
+
+    @Test
+    void documentListFallsBackToMySqlWhenRedisIsUnavailable() throws Exception {
+        MockMultipartFile file = new MockMultipartFile(
+                "file", "cached-paper.pdf", "application/pdf", onePagePdf());
+        MvcResult upload = mvc.perform(multipart("/api/v1/spaces/{spaceId}/documents", DEFAULT_SPACE).file(file))
+                .andExpect(status().isAccepted())
+                .andReturn();
+        String documentId = json.readTree(upload.getResponse().getContentAsByteArray())
+                .get("documentId").asText();
+
+        MvcResult list = mvc.perform(get("/api/v1/spaces/{spaceId}/documents", DEFAULT_SPACE))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode documents = json.readTree(list.getResponse().getContentAsByteArray());
+        assertThat(documents.findValuesAsText("id")).contains(documentId);
     }
 
     @Test

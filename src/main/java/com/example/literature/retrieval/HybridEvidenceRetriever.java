@@ -46,6 +46,7 @@ public final class HybridEvidenceRetriever {
         }
         long fusionStarted = System.nanoTime();
         Map<String, ScoredEvidence> fused = new LinkedHashMap<>();
+        // 向量分数和 BM25 分数尺度不同，RRF 只合并名次，避免直接相加原始分数。
         addRanked(fused, vectorResults);
         addRanked(fused, keywordResults);
         List<RetrievedEvidence> candidates = fused.values().stream()

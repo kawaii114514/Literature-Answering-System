@@ -34,6 +34,7 @@ public class ConversationService {
     }
 
     public ConversationSnapshot restore(String spaceId, String conversationId) {
+        // MySQL 保存完整会话；Redis 未命中时回源并重新填充，缓存始终可以丢弃后重建。
         return cache.find(spaceId, conversationId).orElseGet(() -> {
             ConversationSnapshot snapshot = history.load(spaceId, conversationId);
             cache.save(snapshot);

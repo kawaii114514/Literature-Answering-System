@@ -1,39 +1,26 @@
 package com.example.literature.document;
 
 import com.example.literature.auth.SpaceAuthorizationService;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.transaction.event.TransactionPhase;
-import org.springframework.transaction.event.TransactionalEventListener;
 
 @Service
 public class IndexingTaskService {
 
     private final IndexingTaskRepository tasks;
-    private final IndexingTaskProcessor processor;
-    private final ApplicationEventPublisher events;
+    private final DocumentListCache documentLists;
     private final SpaceAuthorizationService authorization;
     private final LiteratureDocumentRepository documents;
 
     public IndexingTaskService(
             IndexingTaskRepository tasks,
-            IndexingTaskProcessor processor,
-            ApplicationEventPublisher events,
             SpaceAuthorizationService authorization,
-            LiteratureDocumentRepository documents) {
+            LiteratureDocumentRepository documents,
+            DocumentListCache documentLists) {
         this.tasks = tasks;
-        this.processor = processor;
-        this.events = events;
         this.authorization = authorization;
         this.documents = documents;
-    }
-
-    @Async("indexingExecutor")
-    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    public void onDocumentUploaded(DocumentUploadedEvent event) {
-        processor.process(event.taskId());
+        this.documentLists = documentLists;
     }
 
     @Transactional
@@ -50,7 +37,7 @@ public class IndexingTaskService {
         authorization.requireEdit(document.spaceId(), userId);
         task.scheduleRetry();
         tasks.save(task);
-        events.publishEvent(new DocumentUploadedEvent(taskId));
+        documentLists.evict(document.spaceId());
         return IndexingTaskView.from(task);
     }
 

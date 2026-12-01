@@ -23,7 +23,7 @@ export function pageLabel(citation: Citation) {
 export function excerptsMarkdown(title: string, citations: Citation[]) {
   return `# ${title}\n\n${citations.map((citation, index) =>
     `## ${index + 1}. ${citation.documentTitle}\n\n${pageLabel(citation)}\n\n> ${citation.excerpt.replace(/\n/g, '\n> ')}\n`
-  ).join('\n')}\n---\n导出自 LitEvidence · 请核对原文后引用。\n`
+  ).join('\n')}\n---\n导出自 科研文献知识库RAG系统 · 请核对原文后引用。\n`
 }
 
 export function answerMarkdown(answer: AnswerRun) {

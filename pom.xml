@@ -14,8 +14,8 @@
     <groupId>com.example</groupId>
     <artifactId>literature-answering-system</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>Literature Answering System</name>
-    <description>Evidence-grounded literature retrieval and question answering</description>
+    <name>科研文献知识库RAG系统</name>
+    <description>科研文献知识库的混合检索与证据问答系统</description>
 
     <properties>
         <java.version>17</java.version>

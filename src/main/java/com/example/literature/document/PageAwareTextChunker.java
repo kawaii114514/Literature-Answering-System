@@ -42,6 +42,7 @@ public final class PageAwareTextChunker {
                 if (end >= remaining.length()) {
                     break;
                 }
+                // 每页单独切分，重叠片段保留窗口边缘的上下文，也不让引用跨页失真。
                 int nextStart = chooseOverlapStart(remaining, end, overlap);
                 remaining = remaining.substring(nextStart).stripLeading();
             }

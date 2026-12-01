@@ -67,9 +67,9 @@ export function Sidebar({
     <>
       <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
         <div className="sidebar-brand-row">
-          <a className="brand" href="#" aria-label="LitEvidence 工作台" onClick={(event) => { event.preventDefault(); onNewConversation(); onClose() }}>
+          <a className="brand" href="#" aria-label="科研文献知识库工作台" onClick={(event) => { event.preventDefault(); onNewConversation(); onClose() }}>
             <span className="brand-mark brand-owl"><PixelSprite sprite={brandOwl} scale={2} /></span>
-            <span>LitEvidence<small>循证 · 文献研究室</small></span>
+            <span>科研文献知识库<small>RAG · 文献研究室</small></span>
           </a>
           <button type="button" className="icon-button sidebar-close" onClick={onClose} aria-label="关闭导航">
             <X aria-hidden="true" />

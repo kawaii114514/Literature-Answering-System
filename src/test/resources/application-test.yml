@@ -42,3 +42,6 @@ app:
     timeout-millis: 1000
   conversation:
     cache-ttl-minutes: 30
+  indexing:
+    worker-enabled: false
+    poll-interval-millis: 20

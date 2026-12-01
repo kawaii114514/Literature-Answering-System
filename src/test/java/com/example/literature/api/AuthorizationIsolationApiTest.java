@@ -33,7 +33,9 @@ import org.springframework.test.web.servlet.MvcResult;
 
 @SpringBootTest(properties = {
         "app.auth.required=true",
-        "spring.task.execution.pool.core-size=1"
+        "app.indexing.worker-enabled=true",
+        "app.indexing.poll-interval-millis=20",
+        "spring.datasource.url=jdbc:h2:mem:authorization-isolation;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

@@ -549,7 +549,7 @@ function ResearchApp() {
       />
       <div className="mobile-topbar">
         <button className="icon-button" type="button" onClick={() => setSidebarOpen(true)} aria-label="打开导航"><Menu aria-hidden="true" /></button>
-        <strong>{selectedSpace?.name || 'LitEvidence'}</strong>
+        <strong>{selectedSpace?.name || '科研文献知识库RAG系统'}</strong>
         <button className="mobile-library-button" data-fx="library" type="button" onClick={showLibrary} aria-label="打开文献与摘录"><Library aria-hidden="true" /><span>{readyDocuments} 篇</span></button>
       </div>
       <div className="workbench">

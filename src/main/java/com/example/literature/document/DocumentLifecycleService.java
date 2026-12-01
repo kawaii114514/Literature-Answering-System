@@ -15,6 +15,7 @@ public class DocumentLifecycleService {
     private final DocumentStorage storage;
     private final EvidenceIndexer indexer;
     private final KeywordEvidenceIndexer keywordIndexer;
+    private final DocumentListCache documentLists;
 
     public DocumentLifecycleService(
             LiteratureDocumentRepository documents,
@@ -22,13 +23,15 @@ public class DocumentLifecycleService {
             EvidencePassageRepository passages,
             DocumentStorage storage,
             EvidenceIndexer indexer,
-            KeywordEvidenceIndexer keywordIndexer) {
+            KeywordEvidenceIndexer keywordIndexer,
+            DocumentListCache documentLists) {
         this.documents = documents;
         this.tasks = tasks;
         this.passages = passages;
         this.storage = storage;
         this.indexer = indexer;
         this.keywordIndexer = keywordIndexer;
+        this.documentLists = documentLists;
     }
 
     @Transactional
@@ -40,5 +43,6 @@ public class DocumentLifecycleService {
         tasks.deleteAllByDocumentId(documentId);
         documents.delete(document);
         storage.delete(document.storedPath());
+        documentLists.evict(spaceId);
     }
 }

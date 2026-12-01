@@ -1,4 +1,4 @@
-"""Subset Fusion Pixel Font (12px proportional, zh_hans) for the LitEvidence frontend.
+"""Subset Fusion Pixel Font (12px proportional, zh_hans) for the literature RAG frontend.
 
 The full font carries ~38k glyphs (~700 KB). The UI only uses it for short labels and
 book spines, so we ship two WOFF2 files split by unicode-range:

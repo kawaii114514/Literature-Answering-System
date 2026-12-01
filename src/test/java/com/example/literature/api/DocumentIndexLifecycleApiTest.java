@@ -38,7 +38,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
-@SpringBootTest(properties = "spring.task.execution.pool.core-size=1")
+@SpringBootTest(properties = {
+        "app.indexing.worker-enabled=true",
+        "app.indexing.poll-interval-millis=20",
+        "spring.datasource.url=jdbc:h2:mem:index-lifecycle;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1"
+})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class DocumentIndexLifecycleApiTest {

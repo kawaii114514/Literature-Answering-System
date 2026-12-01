@@ -7,7 +7,6 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.UUID;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -19,7 +18,7 @@ public class DocumentUploadService {
     private final IndexingTaskRepository tasks;
     private final KnowledgeSpaceRepository spaces;
     private final DocumentStorage storage;
-    private final ApplicationEventPublisher events;
+    private final DocumentListCache documentLists;
     private final long maxFileSize;
 
     public DocumentUploadService(
@@ -27,13 +26,13 @@ public class DocumentUploadService {
             IndexingTaskRepository tasks,
             KnowledgeSpaceRepository spaces,
             DocumentStorage storage,
-            ApplicationEventPublisher events,
+            DocumentListCache documentLists,
             ApplicationProperties properties) {
         this.documents = documents;
         this.tasks = tasks;
         this.spaces = spaces;
         this.storage = storage;
-        this.events = events;
+        this.documentLists = documentLists;
         this.maxFileSize = properties.documents().maxFileSizeBytes();
     }
 
@@ -51,6 +50,7 @@ public class DocumentUploadService {
         }
         byte[] bytes = file.getBytes();
         validatePdf(filename, bytes);
+        // 在同一个知识空间内按内容去重，重命名同一份 PDF 也不会重复建索引。
         String hash = sha256(bytes);
         documents.findBySpaceIdAndSha256(spaceId, hash)
                 .ifPresent(existing -> { throw new DuplicateDocumentException(existing.id()); });
@@ -60,7 +60,8 @@ public class DocumentUploadService {
         LiteratureDocument document = new LiteratureDocument(documentId, spaceId, filename, storageKey, hash);
         documents.save(document);
         IndexingTask task = tasks.save(new IndexingTask(document.id()));
-        events.publishEvent(new DocumentUploadedEvent(task.id()));
+        // The committed task row is the durable handoff that every indexing worker polls.
+        documentLists.evict(spaceId);
         return new DocumentUploadResult(document.id(), task.id(), document.status(), task.status());
     }
 
